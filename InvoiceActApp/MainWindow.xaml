@@ -1,0 +1,272 @@
+<Window x:Class="InvoiceActApp.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Счёт и акт" Icon="Assets/app.ico" Width="760" Height="860" MinWidth="720" MinHeight="600"
+        WindowStartupLocation="CenterScreen"
+        Background="#F3F5F9" FontFamily="Segoe UI" FontSize="14">
+
+    <Window.Resources>
+<!-- Карточка -->
+        <Style x:Key="Card" TargetType="Border">
+            <Setter Property="Background" Value="White"/>
+            <Setter Property="CornerRadius" Value="14"/>
+            <Setter Property="Padding" Value="22,18"/>
+            <Setter Property="Margin" Value="0,0,0,14"/>
+            <Setter Property="Effect">
+                <Setter.Value>
+                    <DropShadowEffect BlurRadius="14" ShadowDepth="1" Opacity="0.08" Color="Black"/>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="CardTitle" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="16"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Foreground" Value="#111827"/>
+            <Setter Property="Margin" Value="0,0,0,14"/>
+        </Style>
+
+<Style x:Key="Field" TargetType="StackPanel">
+            <Setter Property="Margin" Value="0,0,0,12"/>
+        </Style>
+
+        <!-- Кнопка-ссылка (удалить отправителя) -->
+        <Style x:Key="LinkButton" TargetType="Button">
+            <Setter Property="Foreground" Value="{StaticResource Muted}"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Margin" Value="0,0,2,5"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <TextBlock x:Name="T" Text="{TemplateBinding Content}" Foreground="{TemplateBinding Foreground}"/>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="T" Property="Foreground" Value="#DC2626"/>
+                                <Setter TargetName="T" Property="TextDecorations" Value="Underline"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Кнопка на синем фоне шапки -->
+        <Style x:Key="GhostButton" TargetType="Button" BasedOn="{StaticResource BtnBase}">
+            <Setter Property="Padding" Value="16,8"/>
+            <Setter Property="Margin" Value="0"/>
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderBrush" Value="#99FFFFFF"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd" CornerRadius="10" Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}"
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#33FFFFFF"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Bd" Property="Opacity" Value="0.8"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Window.Resources>
+
+    <DockPanel>
+        <!-- Шапка -->
+        <Border DockPanel.Dock="Top" Background="{StaticResource Accent}" Padding="28,18">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <StackPanel>
+                    <TextBlock Text="Счёт и акт" FontSize="22" FontWeight="Bold" Foreground="White"/>
+                    <TextBlock Text="Документы создаются из Word-шаблонов" TextTrimming="CharacterEllipsis"
+                               Foreground="#DBEAFE" Margin="0,3,0,0"/>
+                </StackPanel>
+                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Button Content="История" Style="{StaticResource GhostButton}" Margin="0,0,8,0" Click="History_Click"/>
+                    <Button Content="Настройки" Style="{StaticResource GhostButton}" Margin="0,0,8,0" Click="Settings_Click"/>
+                    <Button Content="Очистить форму" Style="{StaticResource GhostButton}" Click="ClearForm_Click"/>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- Нижняя панель: цена и кнопки -->
+        <Border DockPanel.Dock="Bottom" Background="White" Padding="24,14" BorderBrush="#E5E7EB" BorderThickness="0,1,0,0">
+            <Grid MaxWidth="900">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="220"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+
+                <TextBlock x:Name="Status" Grid.Row="0" Grid.ColumnSpan="3"
+                           TextWrapping="Wrap" Foreground="#047857">
+                    <TextBlock.Style>
+                        <Style TargetType="TextBlock">
+                            <Setter Property="Margin" Value="0,0,0,10"/>
+                            <Style.Triggers>
+                                <Trigger Property="Text" Value="">
+                                    <Setter Property="Visibility" Value="Collapsed"/>
+                                </Trigger>
+                            </Style.Triggers>
+                        </Style>
+                    </TextBlock.Style>
+                </TextBlock>
+
+                <StackPanel Grid.Row="1" Grid.Column="0" VerticalAlignment="Bottom">
+                    <TextBlock Style="{StaticResource Label}" Text="Цена, ₽"/>
+                    <TextBox x:Name="Price" FontSize="16" FontWeight="SemiBold" Padding="8,0" MaxLength="15"
+                             TextChanged="Price_TextChanged"/>
+                </StackPanel>
+
+                <StackPanel Grid.Row="1" Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Bottom">
+                    <Button Content="Создать счёт" Style="{StaticResource SecondaryButton}" Click="CreateInvoice_Click"/>
+                    <Button Content="Создать акт" Style="{StaticResource SecondaryButton}" Click="CreateAct_Click"/>
+                    <Button Content="Счёт и акт" Style="{StaticResource PrimaryButton}" Click="CreateBoth_Click"/>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+            <StackPanel Margin="24,20,24,10" MaxWidth="900">
+
+                <!-- Документ и заявка -->
+                <Border Style="{StaticResource Card}">
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource CardTitle}" Text="Документ и заявка"/>
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition/><ColumnDefinition Width="14"/>
+                                <ColumnDefinition/><ColumnDefinition Width="14"/>
+                                <ColumnDefinition/>
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0" Style="{StaticResource Field}">
+                                <TextBlock Style="{StaticResource Label}" Text="Номер документа"/>
+                                <TextBox x:Name="DocNumber"
+                                         ToolTip="Подставляется автоматически (следующий после последнего созданного). Номер можно изменить."/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="2" Style="{StaticResource Field}">
+                                <TextBlock Style="{StaticResource Label}" Text="Номер заявки (необязательно)"/>
+                                <TextBox x:Name="RequestNumber"/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="4" Style="{StaticResource Field}">
+                                <TextBlock Style="{StaticResource Label}" Text="Дата заявки (необязательно)"/>
+                                <Border Style="{StaticResource InputFrame}"><DatePicker x:Name="RequestDate"/></Border>
+                            </StackPanel>
+                        </Grid>
+                    </StackPanel>
+                </Border>
+
+                <!-- Отправитель -->
+                <Border Style="{StaticResource Card}">
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource CardTitle}" Text="Отправитель"/>
+                        <StackPanel Style="{StaticResource Field}">
+                            <Grid>
+                                <TextBlock Style="{StaticResource Label}" Text="Наименование (из списка или новое)"/>
+                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                                    <Button Content="Управлять списком…" Margin="0,0,14,5"
+                                            Style="{StaticResource AccentLink}" Click="ManageSenders_Click"/>
+                                    <Button Content="Удалить из списка"
+                                            Style="{StaticResource LinkButton}" Click="DeleteSender_Click"/>
+                                </StackPanel>
+                            </Grid>
+                            <ComboBox x:Name="Sender" IsEditable="True" Padding="9,0,32,0"
+                                      SelectionChanged="Sender_SelectionChanged"/>
+                        </StackPanel>
+                        <StackPanel Style="{StaticResource Field}">
+                            <TextBlock Style="{StaticResource Label}" Text="Юридический адрес"/>
+                            <TextBox x:Name="LegalAddress" TextWrapping="Wrap" AcceptsReturn="True" Height="Auto" MinHeight="72" VerticalContentAlignment="Top" Padding="4,8"/>
+                        </StackPanel>
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition/><ColumnDefinition Width="14"/><ColumnDefinition/>
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0">
+                                <TextBlock Style="{StaticResource Label}" Text="Реквизит 1 (обязательный)"/>
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="112"/><ColumnDefinition Width="8"/><ColumnDefinition/>
+                                    </Grid.ColumnDefinitions>
+                                    <ComboBox x:Name="Req1Type" SelectedIndex="0">
+                                        <ComboBoxItem Content="ИНН"/>
+                                        <ComboBoxItem Content="КПП"/>
+                                        <ComboBoxItem Content="ОГРН"/>
+                                    </ComboBox>
+                                    <TextBox x:Name="Req1Value" Grid.Column="2" MaxLength="15"/>
+                                </Grid>
+                            </StackPanel>
+                            <StackPanel Grid.Column="2">
+                                <TextBlock Style="{StaticResource Label}" Text="Реквизит 2 (необязательный)"/>
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="112"/><ColumnDefinition Width="8"/><ColumnDefinition/>
+                                    </Grid.ColumnDefinitions>
+                                    <ComboBox x:Name="Req2Type" SelectedIndex="0">
+                                        <ComboBoxItem Content="— нет —"/>
+                                        <ComboBoxItem Content="ИНН"/>
+                                        <ComboBoxItem Content="КПП"/>
+                                        <ComboBoxItem Content="ОГРН"/>
+                                    </ComboBox>
+                                    <TextBox x:Name="Req2Value" Grid.Column="2" MaxLength="15"/>
+                                </Grid>
+                            </StackPanel>
+                        </Grid>
+                    </StackPanel>
+                </Border>
+
+                <!-- Перевозка -->
+                <Border Style="{StaticResource Card}">
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource CardTitle}" Text="Перевозка"/>
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition/><ColumnDefinition Width="24"/><ColumnDefinition/>
+                            </Grid.ColumnDefinitions>
+
+                            <StackPanel Grid.Column="0">
+                                <TextBlock Text="Погрузка" FontWeight="SemiBold" Foreground="{StaticResource Accent}" Margin="2,0,0,8"/>
+                                <StackPanel Style="{StaticResource Field}">
+                                    <TextBlock Style="{StaticResource Label}" Text="Дата"/>
+                                    <Border Style="{StaticResource InputFrame}"><DatePicker x:Name="LoadingDate"/></Border>
+                                </StackPanel>
+                                <StackPanel Style="{StaticResource Field}">
+                                    <TextBlock Style="{StaticResource Label}" Text="Место"/>
+                                    <TextBox x:Name="LoadingPlace"/>
+                                </StackPanel>
+                            </StackPanel>
+
+                            <StackPanel Grid.Column="2">
+                                <TextBlock Text="Выгрузка" FontWeight="SemiBold" Foreground="{StaticResource Accent}" Margin="2,0,0,8"/>
+                                <StackPanel Style="{StaticResource Field}">
+                                    <TextBlock Style="{StaticResource Label}" Text="Дата"/>
+                                    <Border Style="{StaticResource InputFrame}"><DatePicker x:Name="UnloadingDate"/></Border>
+                                </StackPanel>
+                                <StackPanel Style="{StaticResource Field}">
+                                    <TextBlock Style="{StaticResource Label}" Text="Место"/>
+                                    <TextBox x:Name="UnloadingPlace"/>
+                                </StackPanel>
+                            </StackPanel>
+                        </Grid>
+                    </StackPanel>
+                </Border>
+
+            </StackPanel>
+        </ScrollViewer>
+    </DockPanel>
+</Window>

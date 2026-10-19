@@ -1,0 +1,72 @@
+<Window x:Class="InvoiceActApp.HistoryWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="История документов" Width="900" Height="580" MinWidth="720" MinHeight="420"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
+        Background="#F3F5F9" FontFamily="Segoe UI" FontSize="14">
+
+    <Window.Resources>
+        <Style x:Key="CellText" TargetType="TextBlock">
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="Margin" Value="12,0"/>
+        </Style>
+        <Style x:Key="CellTextRight" TargetType="TextBlock" BasedOn="{StaticResource CellText}">
+            <Setter Property="TextAlignment" Value="Right"/>
+        </Style>
+        <Style TargetType="DataGridColumnHeader">
+            <Setter Property="Background" Value="#F9FAFB"/>
+            <Setter Property="Foreground" Value="{StaticResource Muted}"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Padding" Value="12,10"/>
+            <Setter Property="BorderThickness" Value="0"/>
+        </Style>
+        <Style TargetType="DataGridCell">
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+        </Style>
+    </Window.Resources>
+
+    <DockPanel Margin="20">
+        <!-- Поиск -->
+        <StackPanel DockPanel.Dock="Top" Margin="0,0,0,12">
+            <TextBlock Style="{StaticResource Label}" Text="Поиск по номеру документа или отправителю"/>
+            <TextBox x:Name="SearchBox" TextChanged="SearchBox_TextChanged"/>
+        </StackPanel>
+
+        <!-- Кнопки -->
+        <Grid DockPanel.Dock="Bottom" Margin="0,14,0,0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+            <StackPanel Orientation="Horizontal">
+                <Button x:Name="CopyBtn" Content="Создать копию" Margin="0" Style="{StaticResource PrimaryButton}" Click="Copy_Click"/>
+                <Button x:Name="OpenBtn" Content="Открыть" Style="{StaticResource SecondaryButton}" Click="Open_Click"/>
+                <Button x:Name="FolderBtn" Content="Показать в папке" Style="{StaticResource SecondaryButton}" Click="Folder_Click"/>
+                <Button x:Name="DeleteBtn" Content="Удалить из истории" Style="{StaticResource SecondaryButton}" Click="Delete_Click"/>
+            </StackPanel>
+            <Button Grid.Column="1" Content="Закрыть" IsCancel="True" Style="{StaticResource SecondaryButton}"/>
+        </Grid>
+
+        <!-- Таблица -->
+        <Border Background="White" CornerRadius="12" ClipToBounds="True">
+            <Grid>
+                <DataGrid x:Name="Grid" AutoGenerateColumns="False" IsReadOnly="True" SelectionMode="Single"
+                          CanUserAddRows="False" CanUserResizeRows="False" HeadersVisibility="Column"
+                          GridLinesVisibility="Horizontal" HorizontalGridLinesBrush="#EEF0F4"
+                          RowHeight="38" BorderThickness="0" Background="White" RowBackground="White"
+                          SelectionChanged="Grid_SelectionChanged" MouseDoubleClick="Grid_DoubleClick">
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="Создан" Binding="{Binding CreatedText}" Width="140" ElementStyle="{StaticResource CellText}"/>
+                        <DataGridTextColumn Header="Документы" Binding="{Binding KindText}" Width="110" ElementStyle="{StaticResource CellText}"/>
+                        <DataGridTextColumn Header="№" Binding="{Binding Number}" Width="90" ElementStyle="{StaticResource CellText}"/>
+                        <DataGridTextColumn Header="Отправитель" Binding="{Binding Sender}" Width="*" ElementStyle="{StaticResource CellText}"/>
+                        <DataGridTextColumn Header="Сумма, ₽" Binding="{Binding PriceText}" Width="130" ElementStyle="{StaticResource CellTextRight}"/>
+                    </DataGrid.Columns>
+                </DataGrid>
+                <TextBlock x:Name="EmptyText" Text="История пока пуста" Foreground="{StaticResource Muted}"
+                           HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"/>
+            </Grid>
+        </Border>
+    </DockPanel>
+</Window>

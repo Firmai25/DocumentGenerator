@@ -1,0 +1,164 @@
+<Window x:Class="InvoiceActApp.SettingsWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Настройки" Width="700" Height="720" MinWidth="620" MinHeight="480"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
+        Background="White" FontFamily="Segoe UI" FontSize="14">
+
+    <DockPanel>
+        <!-- Кнопки внизу всегда на виду -->
+        <Border DockPanel.Dock="Bottom" Padding="28,14" Background="White"
+                BorderBrush="#E5E7EB" BorderThickness="0,1,0,0">
+            <Grid>
+                <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                <Button Content="Сбросить папку и действие" HorizontalAlignment="Left" Margin="0" Padding="0,10"
+                        Style="{StaticResource SecondaryButton}" BorderThickness="0" Background="Transparent"
+                        Click="Reset_Click"/>
+                <StackPanel Grid.Column="1" Orientation="Horizontal">
+                    <Button Content="Отмена" IsCancel="True" Style="{StaticResource SecondaryButton}"/>
+                    <Button Content="Сохранить" IsDefault="True" Style="{StaticResource PrimaryButton}" Click="Save_Click"/>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+            <StackPanel Margin="28,24,28,18">
+                <TextBlock Text="Настройки" FontSize="18" FontWeight="SemiBold" Foreground="#111827" Margin="0,0,0,18"/>
+
+                <!-- ===== Файлы и действия ===== -->
+                <TextBlock Text="Файлы и действия" FontWeight="SemiBold" Foreground="{StaticResource Accent}" Margin="0,0,0,10"/>
+
+                <TextBlock Style="{StaticResource Label}" Text="Папка для сохранения документов"/>
+                <Grid Margin="0,0,0,14">
+                    <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                    <TextBox x:Name="OutDir"/>
+                    <Button Grid.Column="1" Content="Обзор…" Padding="16,9" Style="{StaticResource SecondaryButton}" Click="BrowseOutDir_Click"/>
+                </Grid>
+
+                <TextBlock Style="{StaticResource Label}" Text="Раскладка документов по папкам"/>
+                <ComboBox x:Name="LayoutBox" HorizontalAlignment="Left" Width="340" Margin="0,0,0,14">
+                    <ComboBoxItem Content="Все документы в одной папке"/>
+                    <ComboBoxItem Content="По годам (2026)"/>
+                    <ComboBoxItem Content="По годам и месяцам (2026\10)"/>
+                    <ComboBoxItem Content="По отправителям"/>
+                </ComboBox>
+
+                <TextBlock Style="{StaticResource Label}" Text="Шаблон счёта (.docx)"/>
+                <Grid Margin="0,0,0,14">
+                    <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                    <TextBox x:Name="InvoiceTplInfo" IsReadOnly="True"/>
+                    <Button Grid.Column="1" Content="Заменить…" Padding="14,9" Style="{StaticResource SecondaryButton}" Click="ReplaceInvoice_Click"/>
+                    <Button Grid.Column="2" Content="Открыть" Padding="14,9" Style="{StaticResource SecondaryButton}" Click="OpenInvoice_Click"/>
+                    <Button Grid.Column="3" Content="Проверить" Padding="14,9" Style="{StaticResource SecondaryButton}" Click="CheckInvoice_Click"/>
+                </Grid>
+
+                <TextBlock Style="{StaticResource Label}" Text="Шаблон акта (.docx)"/>
+                <Grid Margin="0,0,0,8">
+                    <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                    <TextBox x:Name="ActTplInfo" IsReadOnly="True"/>
+                    <Button Grid.Column="1" Content="Заменить…" Padding="14,9" Style="{StaticResource SecondaryButton}" Click="ReplaceAct_Click"/>
+                    <Button Grid.Column="2" Content="Открыть" Padding="14,9" Style="{StaticResource SecondaryButton}" Click="OpenAct_Click"/>
+                    <Button Grid.Column="3" Content="Проверить" Padding="14,9" Style="{StaticResource SecondaryButton}" Click="CheckAct_Click"/>
+                </Grid>
+                <TextBlock TextWrapping="Wrap" Foreground="{StaticResource Muted}" FontSize="12" Margin="0,0,0,14"
+                           Text="Шаблон копируется в папку данных программы, поэтому путь к нему не нужен: он переносится вместе с резервной копией. Загружается сразу, без кнопки «Сохранить». «Проверить» ищет в шаблоне метки с опечатками."/>
+
+                <TextBlock Style="{StaticResource Label}" Text="После создания документов"/>
+                <ComboBox x:Name="AfterBox" HorizontalAlignment="Left" Width="260" Margin="0,0,0,26">
+                    <ComboBoxItem Content="Спрашивать каждый раз"/>
+                    <ComboBoxItem Content="Открывать документы"/>
+                    <ComboBoxItem Content="Печатать документы"/>
+                    <ComboBoxItem Content="Ничего не делать"/>
+                </ComboBox>
+
+                <!-- ===== Мои реквизиты ===== -->
+                <TextBlock Text="Мои реквизиты (исполнитель)" FontWeight="SemiBold" Foreground="{StaticResource Accent}" Margin="0,0,0,4"/>
+                <TextBlock TextWrapping="Wrap" Foreground="{StaticResource Muted}" FontSize="12" Margin="0,0,0,12"
+                           Text="Вводятся один раз и подставляются в шаблоны метками {{ИсполнительНазвание}}, {{ИсполнительИНН}}, {{ИсполнительРС}} и др. Полный список — в файле Templates\README.txt."/>
+
+                <StackPanel Margin="0,0,0,12">
+                    <TextBlock Style="{StaticResource Label}" Text="Название организации / ИП"/>
+                    <TextBox x:Name="OwnName"/>
+                </StackPanel>
+                <StackPanel Margin="0,0,0,12">
+                    <TextBlock Style="{StaticResource Label}" Text="Юридический адрес"/>
+                    <TextBox x:Name="OwnAddress"/>
+                </StackPanel>
+
+                <Grid Margin="0,0,0,12">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition/><ColumnDefinition Width="12"/><ColumnDefinition/><ColumnDefinition Width="12"/><ColumnDefinition/>
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Grid.Column="0">
+                        <TextBlock Style="{StaticResource Label}" Text="ИНН"/>
+                        <TextBox x:Name="OwnInn" MaxLength="12"/>
+                    </StackPanel>
+                    <StackPanel Grid.Column="2">
+                        <TextBlock Style="{StaticResource Label}" Text="КПП"/>
+                        <TextBox x:Name="OwnKpp" MaxLength="9"/>
+                    </StackPanel>
+                    <StackPanel Grid.Column="4">
+                        <TextBlock Style="{StaticResource Label}" Text="ОГРН / ОГРНИП"/>
+                        <TextBox x:Name="OwnOgrn" MaxLength="15"/>
+                    </StackPanel>
+                </Grid>
+
+                <StackPanel Margin="0,0,0,12">
+                    <TextBlock Style="{StaticResource Label}" Text="Банк"/>
+                    <TextBox x:Name="OwnBank"/>
+                </StackPanel>
+
+                <Grid Margin="0,0,0,12">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="0.8*"/><ColumnDefinition Width="12"/><ColumnDefinition Width="*"/><ColumnDefinition Width="12"/><ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Grid.Column="0">
+                        <TextBlock Style="{StaticResource Label}" Text="БИК"/>
+                        <TextBox x:Name="OwnBik" MaxLength="9"/>
+                    </StackPanel>
+                    <StackPanel Grid.Column="2">
+                        <TextBlock Style="{StaticResource Label}" Text="Расчётный счёт"/>
+                        <TextBox x:Name="OwnAccount" MaxLength="20"/>
+                    </StackPanel>
+                    <StackPanel Grid.Column="4">
+                        <TextBlock Style="{StaticResource Label}" Text="Корр. счёт"/>
+                        <TextBox x:Name="OwnCorr" MaxLength="20"/>
+                    </StackPanel>
+                </Grid>
+
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition/><ColumnDefinition Width="12"/><ColumnDefinition Width="0.7*"/>
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Grid.Column="0">
+                        <TextBlock Style="{StaticResource Label}" Text="Руководитель (ФИО)"/>
+                        <TextBox x:Name="OwnDirector"/>
+                    </StackPanel>
+                    <StackPanel Grid.Column="2">
+                        <TextBlock Style="{StaticResource Label}" Text="Телефон"/>
+                        <TextBox x:Name="OwnPhone"/>
+                    </StackPanel>
+                </Grid>
+
+                <!-- ===== Резервная копия ===== -->
+                <TextBlock Text="Резервная копия" FontWeight="SemiBold" Foreground="{StaticResource Accent}" Margin="0,28,0,4"/>
+                <TextBlock TextWrapping="Wrap" Foreground="{StaticResource Muted}" FontSize="12" Margin="0,0,0,12"
+                           Text="В копию входят сохранённые отправители, история документов, ваши реквизиты, действие после создания и шаблоны счёта и акта. Папка сохранения не переносится — она зависит от компьютера. Сами созданные документы в копию не попадают."/>
+                <StackPanel Orientation="Horizontal">
+                    <Button Content="Создать копию…" Margin="0" Style="{StaticResource SecondaryButton}" Click="Backup_Click"/>
+                    <Button Content="Восстановить из копии…" Style="{StaticResource SecondaryButton}" Click="Restore_Click"/>
+                </StackPanel>
+
+                <CheckBox x:Name="AutoBackupBox" Margin="0,20,0,10"
+                          Content="Автоматически сохранять копию раз в неделю (при закрытии программы)"/>
+                <TextBlock Style="{StaticResource Label}" Text="Папка для автоматических копий"/>
+                <Grid>
+                    <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                    <TextBox x:Name="AutoBackupDirBox" TextChanged="AutoBackupDirBox_TextChanged"/>
+                    <Button Grid.Column="1" Content="Обзор…" Padding="16,9" Style="{StaticResource SecondaryButton}" Click="BrowseAutoDir_Click"/>
+                </Grid>
+                <TextBlock x:Name="AutoBackupInfo" Foreground="{StaticResource Muted}" FontSize="12" Margin="2,6,0,0" TextWrapping="Wrap"/>
+            </StackPanel>
+        </ScrollViewer>
+    </DockPanel>
+</Window>
