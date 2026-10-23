@@ -1,23 +1,30 @@
-using DocumentGeneratorMobile.Models;
 using System.Text.Json;
-using Microsoft.Maui.Storage;
+using DocumentGeneratorMobile.Models;
 
 namespace DocumentGeneratorMobile.Services;
 
 public static class DocumentRepository
 {
-    private const string DraftKey = "document_draft";
-    private const string SettingsKey = "app_settings";
-    private const string HistoryKey = "generated_history";
+    private static readonly JsonSerializerOptions Options = new() { WriteIndented = true };
+
+    public static string AppDataFolder => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "DocumentGeneratorMobile");
+    public static string DraftFile => Path.Combine(AppDataFolder, "draft.json");
+    public static string SettingsFile => Path.Combine(AppDataFolder, "settings.json");
+    public static string HistoryFile => Path.Combine(AppDataFolder, "history.json");
+
+    static DocumentRepository()
+    {
+        Directory.CreateDirectory(AppDataFolder);
+    }
 
     public static DocumentDraft LoadDraft()
     {
-        var raw = Preferences.Get(DraftKey, string.Empty);
-        if (string.IsNullOrWhiteSpace(raw)) return new DocumentDraft();
+        if (!File.Exists(DraftFile)) return new DocumentDraft();
 
         try
         {
-            return JsonSerializer.Deserialize<DocumentDraft>(raw) ?? new DocumentDraft();
+            var text = File.ReadAllText(DraftFile);
+            return JsonSerializer.Deserialize<DocumentDraft>(text, Options) ?? new DocumentDraft();
         }
         catch
         {
@@ -27,17 +34,17 @@ public static class DocumentRepository
 
     public static void SaveDraft(DocumentDraft draft)
     {
-        Preferences.Set(DraftKey, JsonSerializer.Serialize(draft));
+        File.WriteAllText(DraftFile, JsonSerializer.Serialize(draft, Options));
     }
 
     public static AppSettings LoadSettings()
     {
-        var raw = Preferences.Get(SettingsKey, string.Empty);
-        if (string.IsNullOrWhiteSpace(raw)) return new AppSettings();
+        if (!File.Exists(SettingsFile)) return new AppSettings();
 
         try
         {
-            return JsonSerializer.Deserialize<AppSettings>(raw) ?? new AppSettings();
+            var text = File.ReadAllText(SettingsFile);
+            return JsonSerializer.Deserialize<AppSettings>(text, Options) ?? new AppSettings();
         }
         catch
         {
@@ -47,17 +54,17 @@ public static class DocumentRepository
 
     public static void SaveSettings(AppSettings settings)
     {
-        Preferences.Set(SettingsKey, JsonSerializer.Serialize(settings));
+        File.WriteAllText(SettingsFile, JsonSerializer.Serialize(settings, Options));
     }
 
     public static List<GeneratedDocumentRecord> LoadHistory()
     {
-        var raw = Preferences.Get(HistoryKey, string.Empty);
-        if (string.IsNullOrWhiteSpace(raw)) return new List<GeneratedDocumentRecord>();
+        if (!File.Exists(HistoryFile)) return new List<GeneratedDocumentRecord>();
 
         try
         {
-            return JsonSerializer.Deserialize<List<GeneratedDocumentRecord>>(raw) ?? new List<GeneratedDocumentRecord>();
+            var text = File.ReadAllText(HistoryFile);
+            return JsonSerializer.Deserialize<List<GeneratedDocumentRecord>>(text, Options) ?? new List<GeneratedDocumentRecord>();
         }
         catch
         {
@@ -67,17 +74,17 @@ public static class DocumentRepository
 
     public static void SaveHistory(List<GeneratedDocumentRecord> history)
     {
-        Preferences.Set(HistoryKey, JsonSerializer.Serialize(history));
+        File.WriteAllText(HistoryFile, JsonSerializer.Serialize(history, Options));
     }
 
     public static string ResolveOutputFolder()
     {
-        var settings = LoadSettings();
-        var folder = string.IsNullOrWhiteSpace(settings.OutputFolder)
+        var folder = LoadSettings().OutputFolder;
+        var final = string.IsNullOrWhiteSpace(folder)
             ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "DocumentGenerator")
-            : settings.OutputFolder;
+            : folder;
 
-        Directory.CreateDirectory(folder);
-        return folder;
+        Directory.CreateDirectory(final);
+        return final;
     }
 }

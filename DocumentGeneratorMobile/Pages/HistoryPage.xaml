@@ -5,6 +5,7 @@
              Title="История">
     <VerticalStackLayout Padding="16" Spacing="12">
         <Label Text="История документов" FontSize="24" FontAttributes="Bold" />
+
         <CollectionView x:Name="HistoryList">
             <CollectionView.ItemTemplate>
                 <DataTemplate>
@@ -21,6 +22,6 @@
         </CollectionView>
 
         <Button Text="Обновить" Clicked="RefreshClicked" />
-        <Button Text="Очистить историю" Clicked="ClearHistoryClicked" BackgroundColor="#D95555" />
+        <Button Text="Очистить историю" BackgroundColor="#D95555" Clicked="ClearHistoryClicked" />
     </VerticalStackLayout>
 </ContentPage>

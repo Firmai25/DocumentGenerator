@@ -19,19 +19,15 @@ public partial class HistoryPage : ContentPage
 
     private void RefreshHistory()
     {
-        var history = DocumentRepository.LoadHistory();
-        HistoryList.ItemsSource = history;
+        HistoryList.ItemsSource = DocumentRepository.LoadHistory();
     }
 
-    private void RefreshClicked(object sender, EventArgs e)
-    {
-        RefreshHistory();
-    }
+    private void RefreshClicked(object sender, EventArgs e) => RefreshHistory();
 
     private async void ClearHistoryClicked(object sender, EventArgs e)
     {
-        var result = await DisplayAlert("Подтвердите", "Удалить все записи истории?", "Да", "Нет");
-        if (!result) return;
+        var confirm = await DisplayAlert("Подтвердите", "Удалить все записи истории?", "Да", "Нет");
+        if (!confirm) return;
 
         DocumentRepository.SaveHistory(new List<GeneratedDocumentRecord>());
         RefreshHistory();

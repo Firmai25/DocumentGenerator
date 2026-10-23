@@ -37,20 +37,43 @@ public partial class SettingsPage : ContentPage
             settings.OutputFolder = DocumentRepository.ResolveOutputFolder();
         }
 
+        Directory.CreateDirectory(settings.OutputFolder);
         DocumentRepository.SaveSettings(settings);
         StatusLabel.Text = "Настройки сохранены";
     }
 
-    private async void OpenFolderClicked(object sender, EventArgs e)
+    private async void SelectInvoiceTemplateClicked(object sender, EventArgs e)
     {
-        var folder = string.IsNullOrWhiteSpace(OutputFolderEntry.Text)
-            ? DocumentRepository.ResolveOutputFolder()
-            : OutputFolderEntry.Text.Trim();
+        await SelectTemplateAsync("invoice");
+    }
 
-        Directory.CreateDirectory(folder);
-        await Launcher.OpenAsync(new OpenFolderRequest
+    private async void SelectActTemplateClicked(object sender, EventArgs e)
+    {
+        await SelectTemplateAsync("act");
+    }
+
+    private async Task SelectTemplateAsync(string kind)
+    {
+        try
         {
-            InitialFolder = new ReadOnlyFolder(folder)
-        });
+            var result = await FilePicker.PickAsync(new PickOptions
+            {
+                PickerTitle = kind == "act" ? "Выберите шаблон акта (.docx)" : "Выберите шаблон счёта (.docx)"
+            });
+
+            if (result is null) return;
+            TemplateManager.ImportCustomTemplate(result.FullPath, kind);
+            StatusLabel.Text = kind == "act" ? "Шаблон акта обновлён" : "Шаблон счёта обновлён";
+        }
+        catch (Exception ex)
+        {
+            StatusLabel.Text = ex.Message;
+        }
+    }
+
+    private void ResetTemplatesClicked(object sender, EventArgs e)
+    {
+        TemplateManager.EnsureDefaultTemplates();
+        StatusLabel.Text = "Шаблоны восстановлены";
     }
 }

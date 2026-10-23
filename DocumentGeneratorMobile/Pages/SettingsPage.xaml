@@ -11,16 +11,17 @@
             <Entry x:Name="CompanyAddressEntry" Placeholder="Адрес" />
             <Entry x:Name="CompanyInnEntry" Placeholder="ИНН" Keyboard="Numeric" />
             <Entry x:Name="CompanyPhoneEntry" Placeholder="Телефон" />
-
-            <Label Text="Папка для документов" FontAttributes="Bold" />
-            <Entry x:Name="OutputFolderEntry" Placeholder="/storage/emulated/0/Documents/DocumentGenerator" />
+            <Entry x:Name="OutputFolderEntry" Placeholder="Папка для документов" />
 
             <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
                 <Button Text="Сохранить" Clicked="SaveClicked" />
-                <Button Grid.Column="1" Text="Открыть папку" Clicked="OpenFolderClicked" />
+                <Button Grid.Column="1" Text="Сбросить шаблоны" BackgroundColor="#D95555" Clicked="ResetTemplatesClicked" />
             </Grid>
 
-            <Label x:Name="StatusLabel" Text="Настройки не сохранены" TextColor="#2A6DE9" />
+            <Button Text="Выбрать шаблон счёта" Clicked="SelectInvoiceTemplateClicked" />
+            <Button Text="Выбрать шаблон акта" Clicked="SelectActTemplateClicked" />
+
+            <Label x:Name="StatusLabel" Text="Настройки не сохранены" TextColor="#2A6DE9" FontAttributes="Bold" />
         </VerticalStackLayout>
     </ScrollView>
 </ContentPage>

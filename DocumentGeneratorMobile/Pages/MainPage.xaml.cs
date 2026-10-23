@@ -1,7 +1,6 @@
 using System.Globalization;
 using DocumentGeneratorMobile.Models;
 using DocumentGeneratorMobile.Services;
-using Microsoft.Maui.Storage;
 
 namespace DocumentGeneratorMobile.Pages;
 
@@ -12,7 +11,7 @@ public partial class MainPage : ContentPage
         InitializeComponent();
 
         var draft = DocumentRepository.LoadDraft();
-        if (draft is not null)
+        if (!string.IsNullOrWhiteSpace(draft.DocumentNumber) || !string.IsNullOrWhiteSpace(draft.Sender))
         {
             LoadDraft(draft);
         }
@@ -56,55 +55,41 @@ public partial class MainPage : ContentPage
         return draft;
     }
 
-    private async void CreateInvoiceClicked(object sender, EventArgs e)
-    {
-        await GenerateAsync(GenerationMode.Invoice);
-    }
-
-    private async void CreateActClicked(object sender, EventArgs e)
-    {
-        await GenerateAsync(GenerationMode.Act);
-    }
-
-    private async void CreateBothClicked(object sender, EventArgs e)
-    {
-        await GenerateAsync(GenerationMode.Both);
-    }
-
     private async Task GenerateAsync(GenerationMode mode)
     {
         var draft = BuildDraft();
+        var settings = DocumentRepository.LoadSettings();
 
         if (string.IsNullOrWhiteSpace(draft.DocumentNumber) || string.IsNullOrWhiteSpace(draft.Sender) ||
             string.IsNullOrWhiteSpace(draft.LegalAddress) || string.IsNullOrWhiteSpace(draft.LoadingPlace) ||
             string.IsNullOrWhiteSpace(draft.UnloadingPlace) || draft.Price <= 0)
         {
-            StatusLabel.Text = "Заполните поля: номер, отправитель, адрес, места погрузки/выгрузки и цену.";
+            StatusLabel.Text = "Проверьте поля: номер, отправитель, адрес, места и цена.";
             return;
         }
 
         try
         {
-            var generatedFiles = DocumentGeneratorService.CreateDocuments(draft, mode);
+            TemplateManager.EnsureDefaultTemplates();
+            var docs = DocumentGeneratorService.CreateDocuments(draft, settings, mode);
             var history = DocumentRepository.LoadHistory();
 
-            foreach (var file in generatedFiles)
+            foreach (var file in docs)
             {
-                var fileType = Path.GetFileNameWithoutExtension(file).StartsWith("Акт", StringComparison.OrdinalIgnoreCase) ? "Акт" : "Счёт";
                 history.Insert(0, new GeneratedDocumentRecord
                 {
                     FileName = Path.GetFileName(file),
                     FilePath = file,
                     Number = draft.DocumentNumber,
                     Sender = draft.Sender,
-                    Type = fileType,
+                    Type = Path.GetFileNameWithoutExtension(file).StartsWith("Акт", StringComparison.OrdinalIgnoreCase) ? "Акт" : "Счёт",
                     CreatedAt = DateTime.Now
                 });
             }
 
             DocumentRepository.SaveHistory(history);
-            StatusLabel.Text = $"Создано {generatedFiles.Count} документ(а).";
-            await DisplayAlert("Готово", string.Join(Environment.NewLine, generatedFiles), "OK");
+            StatusLabel.Text = $"Создано {docs.Count} документ(а).";
+            await DisplayAlert("Готово", string.Join(Environment.NewLine, docs), "OK");
         }
         catch (Exception ex)
         {
@@ -112,4 +97,8 @@ public partial class MainPage : ContentPage
             await DisplayAlert("Ошибка", ex.Message, "OK");
         }
     }
+
+    private async void CreateInvoiceClicked(object sender, EventArgs e) => await GenerateAsync(GenerationMode.Invoice);
+    private async void CreateActClicked(object sender, EventArgs e) => await GenerateAsync(GenerationMode.Act);
+    private async void CreateBothClicked(object sender, EventArgs e) => await GenerateAsync(GenerationMode.Both);
 }

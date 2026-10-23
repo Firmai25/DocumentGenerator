@@ -9,7 +9,7 @@
             <Border Padding="18" StrokeThickness="0" StrokeShape="RoundRectangle 18" BackgroundColor="White">
                 <VerticalStackLayout Spacing="12">
                     <Label Text="Счёт и акт" FontSize="28" FontAttributes="Bold" TextColor="#1C2430" />
-                    <Label Text="Заполните данные перевозки, затем выберите, какой документ сформировать." TextColor="#5F6B7A" />
+                    <Label Text="Заполните данные перевозки и выберите тип документа." TextColor="#5F6B7A" />
                 </VerticalStackLayout>
             </Border>
 

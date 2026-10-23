@@ -13,22 +13,3 @@ public class DocumentDraft
     public string UnloadingPlace { get; set; } = "";
     public decimal Price { get; set; }
 }
-
-public class AppSettings
-{
-    public string CompanyName { get; set; } = "";
-    public string CompanyAddress { get; set; } = "";
-    public string CompanyInn { get; set; } = "";
-    public string CompanyPhone { get; set; } = "";
-    public string OutputFolder { get; set; } = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "DocumentGenerator");
-}
-
-public class GeneratedDocumentRecord
-{
-    public string FileName { get; set; } = "";
-    public string FilePath { get; set; } = "";
-    public string Number { get; set; } = "";
-    public string Sender { get; set; } = "";
-    public string Type { get; set; } = "Счёт";
-    public DateTime CreatedAt { get; set; } = DateTime.Now;
-}
