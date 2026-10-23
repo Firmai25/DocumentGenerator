@@ -23,11 +23,6 @@
                 <Setter Property="BackgroundColor" Value="White" />
                 <Setter Property="TextColor" Value="{StaticResource TextColor}" />
             </Style>
-
-            <Style TargetType="Editor">
-                <Setter Property="BackgroundColor" Value="White" />
-                <Setter Property="TextColor" Value="{StaticResource TextColor}" />
-            </Style>
         </ResourceDictionary>
     </Application.Resources>
 </Application>

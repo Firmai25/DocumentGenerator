@@ -20,7 +20,6 @@ public static class DocumentRepository
     public static DocumentDraft LoadDraft()
     {
         if (!File.Exists(DraftFile)) return new DocumentDraft();
-
         try
         {
             var text = File.ReadAllText(DraftFile);
@@ -40,7 +39,6 @@ public static class DocumentRepository
     public static AppSettings LoadSettings()
     {
         if (!File.Exists(SettingsFile)) return new AppSettings();
-
         try
         {
             var text = File.ReadAllText(SettingsFile);
@@ -60,7 +58,6 @@ public static class DocumentRepository
     public static List<GeneratedDocumentRecord> LoadHistory()
     {
         if (!File.Exists(HistoryFile)) return new List<GeneratedDocumentRecord>();
-
         try
         {
             var text = File.ReadAllText(HistoryFile);
@@ -80,11 +77,11 @@ public static class DocumentRepository
     public static string ResolveOutputFolder()
     {
         var folder = LoadSettings().OutputFolder;
-        var final = string.IsNullOrWhiteSpace(folder)
+        var finalFolder = string.IsNullOrWhiteSpace(folder)
             ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "DocumentGenerator")
             : folder;
 
-        Directory.CreateDirectory(final);
-        return final;
+        Directory.CreateDirectory(finalFolder);
+        return finalFolder;
     }
 }

@@ -1,8 +1,7 @@
-using System.Text.RegularExpressions;
+using DocumentGeneratorMobile.Models;
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Wordprocessing;
-using DocumentGeneratorMobile.Models;
 
 namespace DocumentGeneratorMobile.Services;
 
@@ -13,13 +12,8 @@ public enum GenerationMode
     Both
 }
 
-public static partial class DocumentGeneratorService
+public static class DocumentGeneratorService
 {
-    private static readonly Regex PlaceholderRegex = PlaceholderPattern();
-
-    [GeneratedRegex(@"\{\{[^{}]*\}\}", RegexOptions.Compiled)]
-    private static partial Regex PlaceholderPattern();
-
     public static List<string> CreateDocuments(DocumentDraft draft, AppSettings settings, GenerationMode mode)
     {
         TemplateManager.EnsureDefaultTemplates();
@@ -62,7 +56,7 @@ public static partial class DocumentGeneratorService
             {
                 string.IsNullOrWhiteSpace(settings.CompanyInn) ? "" : $"ИНН {settings.CompanyInn}",
                 string.IsNullOrWhiteSpace(settings.CompanyPhone) ? "" : $"Телефон {settings.CompanyPhone}"
-            }.Where(p => !string.IsNullOrWhiteSpace(p))),
+            }.Where(v => !string.IsNullOrWhiteSpace(v))),
             ["{{ИНН}}"] = settings.CompanyInn,
             ["{{КПП}}"] = "",
             ["{{ОГРН}}"] = "",
@@ -78,7 +72,6 @@ public static partial class DocumentGeneratorService
             ["{{ЦенаСКопейками}}"] = draft.Price.ToString("0.00"),
             ["{{Рубли}}"] = ((int)Math.Truncate(draft.Price)).ToString(),
             ["{{Копейки}}"] = ((int)((draft.Price - Math.Truncate(draft.Price)) * 100)).ToString("00"),
-            ["{{ДатаСоздания}}"] = DateTime.Now.ToString("dd.MM.yyyy"),
             ["{{ИсполнительНазвание}}"] = settings.CompanyName,
             ["{{ИсполнительАдрес}}"] = settings.CompanyAddress,
             ["{{ИсполнительИНН}}"] = settings.CompanyInn,
@@ -94,38 +87,26 @@ public static partial class DocumentGeneratorService
         File.Copy(templatePath, outputPath, overwrite: true);
 
         using var doc = WordprocessingDocument.Open(outputPath, true);
-        var main = doc.MainDocumentPart!;
+        var mainPart = doc.MainDocumentPart!;
 
-        ReplaceIn(main.Document.Body!, values);
-        foreach (var h in main.HeaderParts) ReplaceIn(h.Header, values);
-        foreach (var f in main.FooterParts) ReplaceIn(f.Footer, values);
-
-        main.Document.Save();
+        ReplaceIn(mainPart.Document.Body!, values);
+        foreach (var header in mainPart.HeaderParts) ReplaceIn(header.Header, values);
+        foreach (var footer in mainPart.FooterParts) ReplaceIn(footer.Footer, values);
+        mainPart.Document.Save();
     }
 
     private static void ReplaceIn(OpenXmlElement root, IReadOnlyDictionary<string, string> values)
     {
-        foreach (var p in root.Descendants<Paragraph>())
+        foreach (var paragraph in root.Descendants<Paragraph>())
         {
-            var texts = p.Descendants<Text>().ToList();
+            var texts = paragraph.Descendants<Text>().ToList();
             if (texts.Count == 0) continue;
 
             var fullText = string.Concat(texts.Select(t => t.Text));
-            foreach (var kv in values)
-            {
-                fullText = fullText.Replace(kv.Key, kv.Value);
-            }
+            foreach (var kvp in values) fullText = fullText.Replace(kvp.Key, kvp.Value);
 
-            if (fullText.Contains("{{") && !fullText.Contains("}}"))
-            {
-                continue;
-            }
-
-            for (var i = 0; i < texts.Count; i++)
-            {
-                if (i == 0) texts[i].Text = fullText;
-                else texts[i].Text = string.Empty;
-            }
+            texts[0].Text = fullText;
+            for (var i = 1; i < texts.Count; i++) texts[i].Text = string.Empty;
         }
 
         foreach (var table in root.Descendants<Table>())
@@ -135,10 +116,12 @@ public static partial class DocumentGeneratorService
                 foreach (var paragraph in cell.Descendants<Paragraph>())
                 {
                     var texts = paragraph.Descendants<Text>().ToList();
-                    var text = string.Concat(texts.Select(t => t.Text));
-                    foreach (var kv in values) text = text.Replace(kv.Key, kv.Value);
                     if (texts.Count == 0) continue;
-                    texts[0].Text = text;
+
+                    var fullText = string.Concat(texts.Select(t => t.Text));
+                    foreach (var kvp in values) fullText = fullText.Replace(kvp.Key, kvp.Value);
+
+                    texts[0].Text = fullText;
                     for (var i = 1; i < texts.Count; i++) texts[i].Text = string.Empty;
                 }
             }

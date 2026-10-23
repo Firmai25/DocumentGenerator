@@ -2,33 +2,40 @@
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              x:Class="DocumentGeneratorMobile.MainPage"
-             BackgroundColor="#F5F7FA">
+             BackgroundColor="#F5F7FB"
+             Title="Документ">
     <ScrollView>
-        <VerticalStackLayout Padding="20" Spacing="12">
-            <Label Text="Счёт и акт"
-                   FontSize="28"
-                   FontAttributes="Bold"
-                   TextColor="#1C1C1E" />
+        <VerticalStackLayout Padding="20" Spacing="14">
+            <Border Padding="18" StrokeThickness="0" StrokeShape="RoundRectangle 18" BackgroundColor="White">
+                <VerticalStackLayout Spacing="12">
+                    <Label Text="Счёт и акт" FontSize="28" FontAttributes="Bold" TextColor="#1C2430" />
+                    <Label Text="Заполните данные перевозки и выберите тип документа." TextColor="#5F6B7A" />
+                </VerticalStackLayout>
+            </Border>
 
-            <Entry x:Name="DocumentNumberEntry" Placeholder="Номер документа" />
-            <Entry x:Name="SenderEntry" Placeholder="Отправитель" />
-            <Entry x:Name="LegalAddressEntry" Placeholder="Юридический адрес" />
-            <Entry x:Name="RequestNumberEntry" Placeholder="Номер заявки" />
+            <Border Padding="16" StrokeThickness="0" BackgroundColor="White" StrokeShape="RoundRectangle 18">
+                <VerticalStackLayout Spacing="10">
+                    <Entry x:Name="DocumentNumberEntry" Placeholder="Номер документа" />
+                    <Entry x:Name="SenderEntry" Placeholder="Отправитель" />
+                    <Entry x:Name="LegalAddressEntry" Placeholder="Юридический адрес" />
+                    <Entry x:Name="RequestNumberEntry" Placeholder="Номер заявки" />
+                    <DatePicker x:Name="RequestDatePicker" />
+                    <DatePicker x:Name="LoadingDatePicker" />
+                    <Entry x:Name="LoadingPlaceEntry" Placeholder="Место погрузки" />
+                    <DatePicker x:Name="UnloadingDatePicker" />
+                    <Entry x:Name="UnloadingPlaceEntry" Placeholder="Место выгрузки" />
+                    <Entry x:Name="PriceEntry" Placeholder="Цена" Keyboard="Numeric" />
+                </VerticalStackLayout>
+            </Border>
 
-            <DatePicker x:Name="RequestDatePicker" />
-            <DatePicker x:Name="LoadingDatePicker" />
-            <Entry x:Name="LoadingPlaceEntry" Placeholder="Место погрузки" />
-            <DatePicker x:Name="UnloadingDatePicker" />
-            <Entry x:Name="UnloadingPlaceEntry" Placeholder="Место выгрузки" />
-            <Entry x:Name="PriceEntry" Placeholder="Цена" Keyboard="Numeric" />
+            <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
+                <Button Text="Счёт" Clicked="CreateInvoiceClicked" />
+                <Button Grid.Column="1" Text="Акт" Clicked="CreateActClicked" />
+            </Grid>
 
-            <Button Text="Создать документ" Clicked="CreateDocumentClicked" />
-            <Button Text="Открыть папку" Clicked="OpenFolderClicked" />
+            <Button Text="Счёт и акт" Clicked="CreateBothClicked" />
 
-            <Label x:Name="StatusLabel"
-                   Text="Готово к работе"
-                   FontSize="14"
-                   Margin="0,8,0,0" />
+            <Label x:Name="StatusLabel" Text="Готово к работе" TextColor="#2A6DE9" FontAttributes="Bold" />
         </VerticalStackLayout>
     </ScrollView>
 </ContentPage>
