@@ -10,14 +10,15 @@ public static class NumberSuggester
 
     /// <summary>
     /// «34» → «35», «034» → «035», «A-9» → «A-10», «15/2026» → «16/2026», «2026-034» → «2026-035».
-    /// Увеличивается последняя группа цифр, кроме четырёхзначной, похожей на год. Если цифр нет, возвращает null.
+    /// Увеличивается последняя группа цифр, кроме четырёхзначной в начале номера, похожей на год
+    /// («2026-15» → «2026-16»). Если цифр нет, возвращает null.
     /// </summary>
     public static string? Next(string last)
     {
         var matches = Digits.Matches(last).ToList();
         if (matches.Count == 0) return null;
 
-        var target = matches.LastOrDefault(m => !LooksLikeYear(m.Value)) ?? matches[^1];
+        var target = matches.LastOrDefault(m => !(m.Index == 0 && LooksLikeYear(m.Value))) ?? matches[^1];
         var next = (BigInteger.Parse(target.Value) + 1).ToString().PadLeft(target.Value.Length, '0');
         return last[..target.Index] + next + last[(target.Index + target.Length)..];
     }

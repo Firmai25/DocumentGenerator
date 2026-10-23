@@ -275,13 +275,34 @@ public partial class MainWindow : Window
     }
 
     /// <summary>Метки, которые остались в документе без значения, — почти всегда опечатка в шаблоне.</summary>
-    private static void WarnUnresolved(IEnumerable<string> unresolved)
+    private void WarnUnresolved(IEnumerable<string> unresolved)
     {
         var lines = unresolved.Select(u => TemplateChecker.Suggest(u) is { } s ? $"• {u} — возможно, {s}" : $"• {u}");
-        MessageBox.Show("В созданных документах остались метки, которых программа не знает — скорее всего, опечатка в шаблоне:\n\n" +
+        var answer = MessageBox.Show("В созданных документах остались метки, которых программа не знает — скорее всего, опечатка в шаблоне:\n\n" +
                         string.Join("\n", lines) +
-                        "\n\nИсправьте шаблон («Настройки» → «Открыть») и создайте документ заново.",
-            "Проверьте шаблон", MessageBoxButton.OK, MessageBoxImage.Warning);
+                        "\n\nОткрыть шаблон для исправления?",
+            "Проверьте шаблон", MessageBoxButton.YesNo, MessageBoxImage.Warning);
+        if (answer != MessageBoxResult.Yes) return;
+
+        // Открываем тот шаблон, в котором найдена хотя бы одна из оставшихся меток (или оба, если непонятно)
+        try
+        {
+            var withTypo = unresolved.ToHashSet();
+            var targets = new List<string>();
+            foreach (var path in new[] { TemplateStore.InvoicePath, TemplateStore.ActPath })
+                if (File.Exists(path) && DocumentGenerator.FindPlaceholders(path).Any(withTypo.Contains))
+                    targets.Add(path);
+            if (targets.Count == 0) targets.AddRange(new[] { TemplateStore.InvoicePath, TemplateStore.ActPath }.Where(File.Exists));
+
+            foreach (var path in targets)
+                Process.Start(new ProcessStartInfo(path) { UseShellExecute = true });
+            ShowStatus("Исправьте метку в шаблоне и создайте документ заново.", ok: false);
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show($"Не удалось открыть шаблон: {ex.Message}\n\nОткройте его кнопкой «Открыть» в «Настройках».",
+                "Ошибка", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
     }
 
     /// <summary>Папка для документов с учётом выбранной раскладки (по годам, месяцам или отправителям).</summary>
@@ -775,9 +796,13 @@ public partial class MainWindow : Window
         Need(UnloadingPlace, UnloadingPlace.Text, "укажите место выгрузки");
 
         var priceText = Price.Text.Replace(" ", "").Replace('.', ',');
-        var priceOk = decimal.TryParse(priceText, NumberStyles.Number, Ru, out var price) && price > 0;
+        // MaxLength в XAML не мешает вставить текст длиннее 15 символов — проверяем разряды отдельно
+        var tooLong = priceText.Replace(",", "").Length > 12;
+        var priceOk = !tooLong && decimal.TryParse(priceText, NumberStyles.Number, Ru, out var price) && price > 0;
         if (!priceOk)
-            errors.Add((Price, priceText == "" ? "укажите цену" : "цена должна быть положительным числом"));
+            errors.Add((Price, priceText == "" ? "укажите цену"
+                : tooLong ? "цена слишком большая — максимум 999 999 999 999"
+                : "цена должна быть положительным числом"));
 
         if (errors.Count > 0)
         {
