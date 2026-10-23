@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="DocumentGeneratorMobile.Pages.SettingsPage"
+             Title="Настройки">
+    <ScrollView>
+        <VerticalStackLayout Padding="20" Spacing="12">
+            <Label Text="Мои реквизиты" FontSize="24" FontAttributes="Bold" />
+
+            <Entry x:Name="CompanyNameEntry" Placeholder="Название компании" />
+            <Entry x:Name="CompanyAddressEntry" Placeholder="Адрес" />
+            <Entry x:Name="CompanyInnEntry" Placeholder="ИНН" Keyboard="Numeric" />
+            <Entry x:Name="CompanyPhoneEntry" Placeholder="Телефон" />
+
+            <Label Text="Папка для документов" FontAttributes="Bold" />
+            <Entry x:Name="OutputFolderEntry" Placeholder="/storage/emulated/0/Documents/DocumentGenerator" />
+
+            <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
+                <Button Text="Сохранить" Clicked="SaveClicked" />
+                <Button Grid.Column="1" Text="Открыть папку" Clicked="OpenFolderClicked" />
+            </Grid>
+
+            <Label x:Name="StatusLabel" Text="Настройки не сохранены" TextColor="#2A6DE9" />
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>

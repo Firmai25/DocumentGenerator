@@ -1,43 +1,67 @@
+using DocumentGeneratorMobile.Models;
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Wordprocessing;
 
-namespace DocumentGeneratorMobile;
+namespace DocumentGeneratorMobile.Services;
+
+public enum GenerationMode
+{
+    Invoice,
+    Act,
+    Both
+}
 
 public static class DocumentGeneratorService
 {
-    public static string CreateDocument(DocumentDraft draft)
+    public static List<string> CreateDocuments(DocumentDraft draft, GenerationMode mode)
     {
-        var dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "DocumentGenerator");
-        Directory.CreateDirectory(dir);
+        var outputFolder = DocumentRepository.ResolveOutputFolder();
+        var created = new List<string>();
 
-        var fileName = $"Счёт № {Safe(draft.DocumentNumber)}.docx";
-        var filePath = Path.Combine(dir, fileName);
+        if (mode is GenerationMode.Invoice or GenerationMode.Both)
+        {
+            var invoicePath = Path.Combine(outputFolder, $"Счёт № {Safe(draft.DocumentNumber)}.docx");
+            BuildDocument(invoicePath, draft, "Счёт");
+            created.Add(invoicePath);
+        }
 
-        using var doc = WordprocessingDocument.Create(filePath, WordprocessingDocumentType.Document);
+        if (mode is GenerationMode.Act or GenerationMode.Both)
+        {
+            var actPath = Path.Combine(outputFolder, $"Акт № {Safe(draft.DocumentNumber)}.docx");
+            BuildDocument(actPath, draft, "Акт");
+            created.Add(actPath);
+        }
+
+        return created;
+    }
+
+    private static void BuildDocument(string path, DocumentDraft draft, string type)
+    {
+        using var doc = WordprocessingDocument.Create(path, WordprocessingDocumentType.Document);
         var mainPart = doc.AddMainDocumentPart();
         mainPart.Document = new Document(new Body());
 
         var body = mainPart.Document.Body!;
-
-        AddParagraph(body, "СЧЁТ");
-        AddParagraph(body, $"Номер: {draft.DocumentNumber}");
+        AddParagraph(body, type.ToUpperInvariant());
+        AddParagraph(body, $"Номер документа: {draft.DocumentNumber}");
         AddParagraph(body, $"Отправитель: {draft.Sender}");
         AddParagraph(body, $"Юридический адрес: {draft.LegalAddress}");
-        AddParagraph(body, $"Заявка: {draft.RequestNumber} от {draft.RequestDate:dd.MM.yyyy}");
+        AddParagraph(body, $"Номер заявки: {draft.RequestNumber} от {draft.RequestDate:dd.MM.yyyy}");
         AddParagraph(body, $"Погрузка: {draft.LoadingDate:dd.MM.yyyy} — {draft.LoadingPlace}");
         AddParagraph(body, $"Выгрузка: {draft.UnloadingDate:dd.MM.yyyy} — {draft.UnloadingPlace}");
-        AddParagraph(body, $"Сумма: {draft.Price:N2} ₽");
+        AddParagraph(body, $"Цена: {draft.Price:N2} ₽");
+        AddParagraph(body, $"Дата создания: {DateTime.Now:dd.MM.yyyy HH:mm}");
         AddParagraph(body, "Сформировано в приложении Document Generator Mobile.");
 
         mainPart.Document.Save();
-        return filePath;
     }
 
     private static void AddParagraph(Body body, string text)
     {
         var paragraph = new Paragraph();
-        paragraph.Append(new Run(new Text(text)));
+        var run = new Run(new Text(text));
+        paragraph.Append(run);
         body.Append(paragraph);
     }
 
