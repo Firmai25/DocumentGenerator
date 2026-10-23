@@ -69,7 +69,9 @@ public static class DocumentGenerator
         foreach (var p in root.Descendants<Paragraph>())
         {
             // 1) Простой случай: метка целиком в одном Text — форматирование сохраняется
-            foreach (var t in p.Descendants<Text>())
+            // Собираем Text один раз: перебор потомка меняется после каждого изменённого Text,
+            // и при повторном обходе SDK выбрасывает InvalidOperationException
+            foreach (var t in p.Descendants<Text>().ToList())
                 foreach (var kv in values)
                     if (t.Text.Contains(kv.Key))
                     {

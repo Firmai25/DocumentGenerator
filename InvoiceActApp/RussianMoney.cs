@@ -14,7 +14,8 @@ public static class RussianMoney
 
     public static string ToText(decimal amount)
     {
-        amount = Math.Round(amount, 2, MidpointRounding.AwayFromZero);
+        amount = Math.Round(Math.Abs(amount), 2, MidpointRounding.AwayFromZero);
+        if (amount > long.MaxValue / 100) return ""; // за пределами разряда миллиардов суммой прописью не пользуемся
         var rub = (long)Math.Truncate(amount);
         var kop = (int)((amount - rub) * 100);
 

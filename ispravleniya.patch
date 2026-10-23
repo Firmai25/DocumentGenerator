@@ -1,0 +1,159 @@
+diff --git a/.gitignore b/.gitignore
+index 4b82ccd..2b0d346 100644
+--- a/.gitignore
++++ b/.gitignore
+@@ -1,3 +1,19 @@
++*.exe
++*.dll
++*.so
++*.a
++*.obj
++*.o
++*.out
++*.pdb
++*.ilk
++*.user
++*.suo
++*.tmp
++*.log
+ .vs/
+ bin/
+ obj/
++Debug/
++Release/
++installer/Output/
+diff --git a/InvoiceActApp/DocumentGenerator.cs b/InvoiceActApp/DocumentGenerator.cs
+index a3c553f..78c8f0d 100644
+--- a/InvoiceActApp/DocumentGenerator.cs
++++ b/InvoiceActApp/DocumentGenerator.cs
+@@ -69,7 +69,9 @@ public static class DocumentGenerator
+         foreach (var p in root.Descendants<Paragraph>())
+         {
+             // 1) Простой случай: метка целиком в одном Text — форматирование сохраняется
+-            foreach (var t in p.Descendants<Text>())
++            // Собираем Text один раз: перебор потомка меняется после каждого изменённого Text,
++            // и при повторном обходе SDK выбрасывает InvalidOperationException
++            foreach (var t in p.Descendants<Text>().ToList())
+                 foreach (var kv in values)
+                     if (t.Text.Contains(kv.Key))
+                     {
+diff --git a/InvoiceActApp/MainWindow.xaml.cs b/InvoiceActApp/MainWindow.xaml.cs
+index 988c831..838602f 100644
+--- a/InvoiceActApp/MainWindow.xaml.cs
++++ b/InvoiceActApp/MainWindow.xaml.cs
+@@ -275,13 +275,34 @@ public partial class MainWindow : Window
+     }
+ 
+     /// <summary>Метки, которые остались в документе без значения, — почти всегда опечатка в шаблоне.</summary>
+-    private static void WarnUnresolved(IEnumerable<string> unresolved)
++    private void WarnUnresolved(IEnumerable<string> unresolved)
+     {
+         var lines = unresolved.Select(u => TemplateChecker.Suggest(u) is { } s ? $"• {u} — возможно, {s}" : $"• {u}");
+-        MessageBox.Show("В созданных документах остались метки, которых программа не знает — скорее всего, опечатка в шаблоне:\n\n" +
++        var answer = MessageBox.Show("В созданных документах остались метки, которых программа не знает — скорее всего, опечатка в шаблоне:\n\n" +
+                         string.Join("\n", lines) +
+-                        "\n\nИсправьте шаблон («Настройки» → «Открыть») и создайте документ заново.",
+-            "Проверьте шаблон", MessageBoxButton.OK, MessageBoxImage.Warning);
++                        "\n\nОткрыть шаблон для исправления?",
++            "Проверьте шаблон", MessageBoxButton.YesNo, MessageBoxImage.Warning);
++        if (answer != MessageBoxResult.Yes) return;
++
++        // Открываем тот шаблон, в котором найдена хотя бы одна из оставшихся меток (или оба, если непонятно)
++        try
++        {
++            var withTypo = unresolved.ToHashSet();
++            var targets = new List<string>();
++            foreach (var path in new[] { TemplateStore.InvoicePath, TemplateStore.ActPath })
++                if (File.Exists(path) && DocumentGenerator.FindPlaceholders(path).Any(withTypo.Contains))
++                    targets.Add(path);
++            if (targets.Count == 0) targets.AddRange(new[] { TemplateStore.InvoicePath, TemplateStore.ActPath }.Where(File.Exists));
++
++            foreach (var path in targets)
++                Process.Start(new ProcessStartInfo(path) { UseShellExecute = true });
++            ShowStatus("Исправьте метку в шаблоне и создайте документ заново.", ok: false);
++        }
++        catch (Exception ex)
++        {
++            MessageBox.Show($"Не удалось открыть шаблон: {ex.Message}\n\nОткройте его кнопкой «Открыть» в «Настройках».",
++                "Ошибка", MessageBoxButton.OK, MessageBoxImage.Warning);
++        }
+     }
+ 
+     /// <summary>Папка для документов с учётом выбранной раскладки (по годам, месяцам или отправителям).</summary>
+@@ -775,9 +796,13 @@ public partial class MainWindow : Window
+         Need(UnloadingPlace, UnloadingPlace.Text, "укажите место выгрузки");
+ 
+         var priceText = Price.Text.Replace(" ", "").Replace('.', ',');
+-        var priceOk = decimal.TryParse(priceText, NumberStyles.Number, Ru, out var price) && price > 0;
++        // MaxLength в XAML не мешает вставить текст длиннее 15 символов — проверяем разряды отдельно
++        var tooLong = priceText.Replace(",", "").Length > 12;
++        var priceOk = !tooLong && decimal.TryParse(priceText, NumberStyles.Number, Ru, out var price) && price > 0;
+         if (!priceOk)
+-            errors.Add((Price, priceText == "" ? "укажите цену" : "цена должна быть положительным числом"));
++            errors.Add((Price, priceText == "" ? "укажите цену"
++                : tooLong ? "цена слишком большая — максимум 999 999 999 999"
++                : "цена должна быть положительным числом"));
+ 
+         if (errors.Count > 0)
+         {
+diff --git a/InvoiceActApp/NumberSuggester.cs b/InvoiceActApp/NumberSuggester.cs
+index 1ff93a9..8576c16 100644
+--- a/InvoiceActApp/NumberSuggester.cs
++++ b/InvoiceActApp/NumberSuggester.cs
+@@ -10,14 +10,15 @@ public static class NumberSuggester
+ 
+     /// <summary>
+     /// «34» → «35», «034» → «035», «A-9» → «A-10», «15/2026» → «16/2026», «2026-034» → «2026-035».
+-    /// Увеличивается последняя группа цифр, кроме четырёхзначной, похожей на год. Если цифр нет, возвращает null.
++    /// Увеличивается последняя группа цифр, кроме четырёхзначной в начале номера, похожей на год
++    /// («2026-15» → «2026-16»). Если цифр нет, возвращает null.
+     /// </summary>
+     public static string? Next(string last)
+     {
+         var matches = Digits.Matches(last).ToList();
+         if (matches.Count == 0) return null;
+ 
+-        var target = matches.LastOrDefault(m => !LooksLikeYear(m.Value)) ?? matches[^1];
++        var target = matches.LastOrDefault(m => !(m.Index == 0 && LooksLikeYear(m.Value))) ?? matches[^1];
+         var next = (BigInteger.Parse(target.Value) + 1).ToString().PadLeft(target.Value.Length, '0');
+         return last[..target.Index] + next + last[(target.Index + target.Length)..];
+     }
+diff --git a/InvoiceActApp/RussianMoney.cs b/InvoiceActApp/RussianMoney.cs
+index c901d70..f1ad60b 100644
+--- a/InvoiceActApp/RussianMoney.cs
++++ b/InvoiceActApp/RussianMoney.cs
+@@ -14,7 +14,8 @@ public static class RussianMoney
+ 
+     public static string ToText(decimal amount)
+     {
+-        amount = Math.Round(amount, 2, MidpointRounding.AwayFromZero);
++        amount = Math.Round(Math.Abs(amount), 2, MidpointRounding.AwayFromZero);
++        if (amount > long.MaxValue / 100) return ""; // за пределами разряда миллиардов суммой прописью не пользуемся
+         var rub = (long)Math.Truncate(amount);
+         var kop = (int)((amount - rub) * 100);
+ 
+diff --git a/README.md b/README.md
+index 4acaf59..b8fc0aa 100644
+--- a/README.md
++++ b/README.md
+@@ -89,7 +89,7 @@ Word нужен только чтобы открывать и печатать 
+ версия находит старую. Установщик не подписан цифровой подписью, поэтому Windows может показать
+ предупреждение SmartScreen («Подробнее → Выполнить в любом случае»).
+ 
+-В `.gitignore` стоит добавить `installer/Output/`.
++Готовые установщики из `installer\Output\` в репозиторий не попадают — эта папка исключена через `.gitignore`.
+ 
+ ## Шаблоны Word
+ 
+@@ -199,8 +199,9 @@ Word нужен только чтобы открывать и печатать 
+ - Обязательные поля: номер документа, отправитель, юридический адрес, первый реквизит,
+   даты и места погрузки и выгрузки, цена.
+ - Реквизиты: только цифры; ИНН — 10 или 12 цифр, КПП — 9, ОГРН — 13 или 15.
+-- Номер документа подбирается так: увеличивается последняя группа цифр, кроме четырёхзначной,
+-  похожей на год (`15/2026` → `16/2026`, `A-9` → `A-10`).
++- Номер документа подбирается так: увеличивается последняя группа цифр, кроме четырёхзначной в начале
++  номера, похожей на год (`15/2026` → `16/2026`, `2026-15` → `2026-16`, `A-9` → `A-10`).
++- Цена: максимум 12 цифр целой части (до 999 999 999 999 ₽); при вводе — пробелы между разрядами.
+ 
+ ## Структура проекта
+ 
